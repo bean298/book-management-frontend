@@ -121,11 +121,13 @@ export default function Header() {
           // Pass prop into MUI Component
           slotProps={{
             input: {
+              // Icon at the start of the input field
               startAdornment: (
                 <InputAdornment position="start">
                   <SearchIcon fontSize="small" />
                 </InputAdornment>
               ),
+              // Icon at the end of the input field, only show when search is not empty
               endAdornment: search && (
                 <InputAdornment position="end">
                   <IconButton
