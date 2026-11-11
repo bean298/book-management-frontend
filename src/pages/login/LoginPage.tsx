@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, SubmitEvent } from "react";
 import {
   Box,
   Button,
@@ -27,15 +27,12 @@ type LoginErrors = Partial<Record<keyof LoginFormValues, string>>;
 const initialValues: LoginFormValues = { email: "", password: "" };
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+
   // State
   const [values, setValues] = useState<LoginFormValues>(initialValues);
   const [errors, setErrors] = useState<LoginErrors>({});
   const [submitting, setSubmitting] = useState(false);
-
-  // Handle submit form
-  const handleSubmit = () => {
-    console.log("123");
-  };
 
   // Handle change input
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -49,6 +46,20 @@ export default function LoginPage() {
 
     // Set errors
     setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
+  // Handle submit form
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    try {
+      setSubmitting(true);
+
+      navigate("/");
+    } catch {
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
