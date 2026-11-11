@@ -177,7 +177,7 @@ export default function RegisterPage() {
             value={values.name}
             onChange={handleChange}
             error={Boolean(errors.name)}
-            helperText={errors.name}
+            helperText={errors.name || " "}
             disabled={submitting}
           />
 
@@ -192,7 +192,7 @@ export default function RegisterPage() {
             value={values.email}
             onChange={handleChange}
             error={Boolean(errors.email)}
-            helperText={errors.email}
+            helperText={errors.email || " "}
             disabled={submitting}
           />
 
@@ -202,9 +202,6 @@ export default function RegisterPage() {
             international
             defaultCountry="VN"
             value={values.phone}
-            error={Boolean(errors.phone)}
-            helperText={errors.phone}
-            disabled={submitting}
             onChange={(phone) => {
               setValues((prev) => ({ ...prev, phone: phone ?? "" }));
               setErrors((prev) => ({ ...prev, phone: undefined }));
@@ -212,6 +209,9 @@ export default function RegisterPage() {
             inputComponent={MuiPhoneInput}
             numberInputProps={{
               label: "Phone number",
+              error: Boolean(errors.phone),
+              helperText: errors.phone || " ",
+              disabled: submitting,
             }}
           />
           {/* Password */}
@@ -224,7 +224,7 @@ export default function RegisterPage() {
             value={values.password}
             onChange={handleChange}
             error={Boolean(errors.password)}
-            helperText={errors.password}
+            helperText={errors.password || " "}
             disabled={submitting}
           />
 
@@ -268,7 +268,7 @@ export default function RegisterPage() {
             value={values.confirmPassword}
             onChange={handleChange}
             error={Boolean(errors.confirmPassword)}
-            helperText={errors.confirmPassword}
+            helperText={errors.confirmPassword || " "}
             disabled={submitting}
           />
         </Stack>
