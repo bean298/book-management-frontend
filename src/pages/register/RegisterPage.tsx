@@ -2,19 +2,26 @@ import { useState } from "react";
 import {
   Box,
   Button,
+  CircularProgress,
   LinearProgress,
   Link,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, SubmitEvent } from "react";
 import PhoneInput from "react-phone-number-input";
 import MuiPhoneInput from "../../components/auth/MuiPhoneInput";
 import AuthLayout from "../../layouts/AuthLayout";
 import PasswordField from "../../components/auth/PasswordField";
 import { Link as RouterLink, useNavigate } from "react-router";
 import "react-phone-number-input/style.css";
+import {
+  isNotEmpty,
+  isValidEmail,
+  isValidPassword,
+  isValidPhone,
+} from "../../utils/validators";
 
 interface RegisterFormValues {
   name: string;
@@ -24,6 +31,8 @@ interface RegisterFormValues {
   confirmPassword: string;
 }
 
+// Partial: TypeScript utility type to make all properties of object type into optional
+// Record: TypeScript utility type to create an object type with keys and value
 type RegisterErrors = Partial<Record<keyof RegisterFormValues, string>>;
 
 const initialValues: RegisterFormValues = {
@@ -35,10 +44,26 @@ const initialValues: RegisterFormValues = {
 };
 
 export default function RegisterPage() {
+  const navigate = useNavigate();
+
   // State
   const [values, setValues] = useState<RegisterFormValues>(initialValues);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  // Logic Password Strength
+  // 4 conditions
+  // Return number of true conditions
+  const passwordStrength = [
+    //Length
+    values.password.length >= 8,
+    // A->Z, a->z
+    /[A-Z]/.test(values.password) && /[a-z]/.test(values.password),
+    // 0->9
+    /\d/.test(values.password),
+    // Speacial character
+    /[^A-Za-z0-9]/.test(values.password),
+  ].filter(Boolean).length;
 
   // Handle change input
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -53,6 +78,63 @@ export default function RegisterPage() {
     // Set errors
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
+
+  // Validate fields
+  const validate = (): RegisterErrors => {
+    const nextErrors: RegisterErrors = {};
+
+    if (!isNotEmpty(values.name)) {
+      nextErrors.name = "Full name is required.";
+    } else if (values.name.trim().length < 2) {
+      nextErrors.name = "Full name must be at least 2 characters.";
+    }
+
+    if (!isNotEmpty(values.email)) {
+      nextErrors.email = "Email address is required.";
+    } else if (!isValidEmail(values.email)) {
+      nextErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!isNotEmpty(values.phone)) {
+      nextErrors.phone = "Phone number is required.";
+    } else if (!isValidPhone(values.phone)) {
+      nextErrors.phone = "Enter a valid phone number.";
+    }
+
+    if (!isNotEmpty(values.password)) {
+      nextErrors.password = "Password is required.";
+    } else if (!isValidPassword(values.password)) {
+      nextErrors.password = "Password must be at least 8 characters.";
+    }
+
+    if (!isNotEmpty(values.confirmPassword)) {
+      nextErrors.confirmPassword = "Confirm password is required.";
+    } else if (values.confirmPassword !== values.password) {
+      nextErrors.confirmPassword = "Passwords do not match.";
+    }
+
+    return nextErrors;
+  };
+
+  // Handle submit form
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const nextErrors = validate();
+    setErrors(nextErrors);
+
+    try {
+      setSubmitting(true);
+
+      // navigate("/login");
+    } catch {
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  console.log(values);
+  console.log(errors);
 
   return (
     <AuthLayout
@@ -83,10 +165,11 @@ export default function RegisterPage() {
       </Typography>
 
       {/* Register form */}
-      <Box component="form" noValidate>
+      <Box component="form" noValidate onSubmit={handleSubmit}>
         <Stack spacing={2}>
           {/* Full name */}
           <TextField
+            name="name"
             label="Full name"
             placeholder="Your name"
             size="small"
@@ -100,6 +183,7 @@ export default function RegisterPage() {
 
           {/* Email */}
           <TextField
+            name="email"
             label="Email address"
             placeholder="you@example.com"
             type="email"
@@ -114,17 +198,25 @@ export default function RegisterPage() {
 
           {/* Phone */}
           <PhoneInput
+            name="phone"
             international
             defaultCountry="VN"
-            onChange={() => handleChange}
+            value={values.phone}
+            error={Boolean(errors.phone)}
+            helperText={errors.phone}
+            disabled={submitting}
+            onChange={(phone) => {
+              setValues((prev) => ({ ...prev, phone: phone ?? "" }));
+              setErrors((prev) => ({ ...prev, phone: undefined }));
+            }}
             inputComponent={MuiPhoneInput}
             numberInputProps={{
               label: "Phone number",
             }}
           />
-
           {/* Password */}
           <PasswordField
+            name="password"
             label="Password"
             placeholder="At least 8 characters"
             size="small"
@@ -135,6 +227,36 @@ export default function RegisterPage() {
             helperText={errors.password}
             disabled={submitting}
           />
+
+          {/* Password Strength Indicator */}
+          {values.password && (
+            <Box sx={{ mt: -1 }}>
+              <LinearProgress
+                variant="determinate"
+                value={passwordStrength * 25}
+                color={
+                  passwordStrength <= 1
+                    ? "error"
+                    : passwordStrength <= 2
+                      ? "warning"
+                      : "success"
+                }
+                sx={{ height: 5, borderRadius: 2 }}
+              />
+              <Typography
+                sx={{ mt: 0.5, fontSize: 12, color: "text.secondary" }}
+              >
+                {passwordStrength <= 1
+                  ? "Weak"
+                  : passwordStrength === 2
+                    ? "Fair"
+                    : passwordStrength === 3
+                      ? "Good"
+                      : "Strong"}{" "}
+                password
+              </Typography>
+            </Box>
+          )}
 
           {/* Confirm password */}
           <PasswordField
@@ -150,8 +272,6 @@ export default function RegisterPage() {
             disabled={submitting}
           />
         </Stack>
-
-        {submitting && <LinearProgress sx={{ mt: 2, borderRadius: 1 }} />}
 
         {/* BTN register */}
         <Button
@@ -169,7 +289,14 @@ export default function RegisterPage() {
             "&:hover": { bgcolor: "#1b2b43" },
           }}
         >
-          Create account
+          {submitting ? (
+            <Stack direction="row" spacing={1}>
+              <CircularProgress size={18} color="inherit" />
+              <span>Creating…</span>
+            </Stack>
+          ) : (
+            "Create account"
+          )}
         </Button>
       </Box>
 
