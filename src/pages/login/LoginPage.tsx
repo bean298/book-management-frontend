@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { ChangeEvent } from "react";
 import {
   Box,
   Button,
   Divider,
   Link,
-  LinearProgress,
+  CircularProgress,
   Stack,
   TextField,
   Typography,
@@ -79,7 +79,7 @@ export default function LoginPage() {
         Sign in to explore your books and manage your account.
       </Typography>
 
-      {/* Form */}
+      {/* Login Form */}
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <Stack spacing={2}>
           {/* Email */}
@@ -109,8 +109,7 @@ export default function LoginPage() {
           />
         </Stack>
 
-        {submitting && <LinearProgress sx={{ mt: 2, borderRadius: 1 }} />}
-
+        {/* BTN signin */}
         <Button
           type="submit"
           variant="contained"
@@ -132,7 +131,14 @@ export default function LoginPage() {
             },
           }}
         >
-          Sign in
+          {submitting ? (
+            <Stack direction="row" spacing={1}>
+              <CircularProgress size={18} color="inherit" />
+              <span>Login…</span>
+            </Stack>
+          ) : (
+            "Sign in"
+          )}
         </Button>
 
         {/* Divider */}
@@ -158,6 +164,7 @@ export default function LoginPage() {
         </Button>
       </Box>
 
+      {/* Nav to register page */}
       <Typography sx={{ mt: 3, fontSize: 14, color: "text.secondary" }}>
         New to BookStore ? {""}
         <Link component={RouterLink} to="/register" underline="hover">
