@@ -36,7 +36,7 @@ export default function AppSnackbar({
       slots={{ transition: SlideTransition }} //Transition
       anchorOrigin={{ vertical: "bottom", horizontal: "right" }} // Position where snackbar showup
     >
-      {/* Alert: Severit for snackbar */}
+      {/* Alert: Severity for snackbar */}
       <Alert
         severity={severity}
         onClose={onClose}
