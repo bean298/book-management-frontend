@@ -1,4 +1,4 @@
-import type { Book, BookResponse } from "../types/book";
+import type { Book, BooksResponse } from "../types/book";
 import { apiRequest } from "./apiClient";
 
 interface GetBooksParams {
@@ -19,9 +19,12 @@ export async function getBooks({
     page_size: String(pageSize),
   });
 
-  const data = await apiRequest<BookResponse["data"]>(`/api/v1/book?${query}`, {
-    signal,
-  });
+  const data = await apiRequest<BooksResponse["data"]>(
+    `/api/v1/book?${query}`,
+    {
+      signal,
+    },
+  );
 
   return data.items;
 }

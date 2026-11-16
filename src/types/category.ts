@@ -1,3 +1,5 @@
+import type { AppBasePagingRes, AppBaseResponse } from "./api";
+
 export interface Category {
   id: string;
   name: string;
@@ -5,13 +7,4 @@ export interface Category {
   created_at: string;
 }
 
-export interface CategoryResponse {
-  data: {
-    items: Category[];
-    total: number;
-    page: number;
-    page_size: number;
-  };
-  success: boolean;
-  message: string;
-}
+export type CategoriesResponse = AppBaseResponse<AppBasePagingRes<Category>>;
