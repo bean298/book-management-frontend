@@ -1,4 +1,4 @@
-import type { Category, CategoryResponse } from "../types/category";
+import type { Category, CategoriesResponse } from "../types/category";
 import { apiRequest } from "./apiClient";
 
 interface GetCategoriesParams {
@@ -19,7 +19,7 @@ export async function getCategories({
     page_size: String(pageSize),
   });
 
-  const data = await apiRequest<CategoryResponse["data"]>(
+  const data = await apiRequest<CategoriesResponse["data"]>(
     `/api/v1/category?${query}`,
     { signal },
   );
