@@ -22,6 +22,8 @@ import {
   isValidPassword,
   isValidPhone,
 } from "../../utils/validators";
+import { register } from "../../services/authService";
+import { useSnackbar } from "../../contexts/SnackbarContext";
 
 interface RegisterFormValues {
   name: string;
@@ -46,6 +48,9 @@ const initialValues: RegisterFormValues = {
 export default function RegisterPage() {
   const navigate = useNavigate();
 
+  // Context
+  const { showSnackbar } = useSnackbar();
+
   // State
   const [values, setValues] = useState<RegisterFormValues>(initialValues);
   const [errors, setErrors] = useState<RegisterErrors>({});
@@ -56,7 +61,7 @@ export default function RegisterPage() {
   // Return number of true conditions
   const passwordStrength = [
     //Length
-    values.password.length >= 8,
+    values.password.length >= 6,
     // A->Z, a->z
     /[A-Z]/.test(values.password) && /[a-z]/.test(values.password),
     // 0->9
@@ -98,13 +103,13 @@ export default function RegisterPage() {
     if (!isNotEmpty(values.phone)) {
       nextErrors.phone = "Phone number is required.";
     } else if (!isValidPhone(values.phone)) {
-      nextErrors.phone = "Enter a valid phone number.";
+      nextErrors.phone = "Only Vietnamese phone numbers (+84) are supported.";
     }
 
     if (!isNotEmpty(values.password)) {
       nextErrors.password = "Password is required.";
     } else if (!isValidPassword(values.password)) {
-      nextErrors.password = "Password must be at least 8 characters.";
+      nextErrors.password = "Password must be at least 6 characters.";
     }
 
     if (!isNotEmpty(values.confirmPassword)) {
@@ -120,21 +125,45 @@ export default function RegisterPage() {
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    // Avoid double submit
+    if (submitting) return;
+
+    // Validate fields
     const nextErrors = validate();
     setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     try {
       setSubmitting(true);
 
-      // navigate("/login");
-    } catch {
+      await register({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        phone: values.phone,
+        password: values.password,
+      });
+
+      showSnackbar("Register account success!", "success");
+
+      navigate("/login");
+    } catch (error) {
+      let message = "Registration failed, please try again!";
+
+      if (error instanceof TypeError) {
+        message =
+          "Cannot reach the server. Please check your connection and try again.";
+      } else if (error instanceof Error && error.message) {
+        message = error.message;
+      }
+
+      showSnackbar(message, "error");
     } finally {
       setSubmitting(false);
     }
   };
 
-  console.log(values);
-  console.log(errors);
+  // console.log(values);
+  // console.log(errors);
 
   return (
     <AuthLayout
@@ -200,6 +229,7 @@ export default function RegisterPage() {
           <PhoneInput
             name="phone"
             international
+            countries={["VN"]}
             defaultCountry="VN"
             value={values.phone}
             onChange={(phone) => {
@@ -218,7 +248,7 @@ export default function RegisterPage() {
           <PasswordField
             name="password"
             label="Password"
-            placeholder="At least 8 characters"
+            placeholder="At least 6 characters"
             size="small"
             fullWidth
             value={values.password}
@@ -230,10 +260,10 @@ export default function RegisterPage() {
 
           {/* Password Strength Indicator */}
           {values.password && (
-            <Box sx={{ mt: -1 }}>
+            <Box>
               <LinearProgress
                 variant="determinate"
-                value={passwordStrength * 25}
+                value={passwordStrength * 25} //Value
                 color={
                   passwordStrength <= 1
                     ? "error"
@@ -243,6 +273,7 @@ export default function RegisterPage() {
                 }
                 sx={{ height: 5, borderRadius: 2 }}
               />
+
               <Typography
                 sx={{ mt: 0.5, fontSize: 12, color: "text.secondary" }}
               >
