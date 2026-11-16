@@ -3,7 +3,7 @@ const PHONE_REGEX = /^\+84[35789]\d{8}$/;
 
 // Validate email
 export function isValidEmail(email: string): boolean {
-  return EMAIL_REGEX.test(email);
+  return EMAIL_REGEX.test(email.trim());
 }
 
 // Validate phone
