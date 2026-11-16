@@ -15,3 +15,8 @@ export interface AppBaseResponse<T> {
   timestamp: string;
   total: number | null;
 }
+
+export interface AppErrorBody {
+  detail: string;
+  error_code?: string | null;
+}
