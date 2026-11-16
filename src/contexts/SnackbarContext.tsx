@@ -35,6 +35,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   };
 
   return (
+    // Pass function reference (showSnackbar) into context
     <SnackbarContext.Provider value={{ showSnackbar }}>
       {children}
 
@@ -49,7 +50,9 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Function to useContext
 export function useSnackbar() {
+  // Pass SnackbarContext into useContext() so React can understand what Context should take data from
   const context = useContext(SnackbarContext);
 
   if (!context) {
