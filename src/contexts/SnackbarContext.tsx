@@ -1,4 +1,11 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import AppSnackbar, {
   type SnackbarSeverity,
 } from "../components/common/AppSnackbar";
@@ -9,8 +16,8 @@ type SnackbarContextValue = {
   showSnackbar: (message: string, severity?: SnackbarSeverity) => void;
 };
 
-// createContext: create a context to share data
-// SnackbarContext: will have a obj contain function showSnackbar()
+// createContext: create a object context to share data between components
+// Create a Context whose value is an object containing the showSnackbar function
 const SnackbarContext = createContext<SnackbarContextValue | null>(null);
 
 // SnackbarProvider component to give context for chil component
@@ -22,21 +29,25 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   });
 
   // Open snackbar
-  const showSnackbar = (
-    message: string,
-    severity: SnackbarSeverity = "info",
-  ) => {
-    setSnackbar({ open: true, message, severity });
-  };
+  // useCallback: avoid create function
+  const showSnackbar = useCallback(
+    (message: string, severity: SnackbarSeverity = "info") => {
+      setSnackbar({ open: true, message, severity });
+    },
+    [],
+  );
 
   // Close snackbar
-  const closeSnackbar = () => {
+  const closeSnackbar = useCallback(() => {
     setSnackbar((current) => ({ ...current, open: false }));
-  };
+  }, []);
+
+  // Avoid create new object
+  const value = useMemo(() => ({ showSnackbar }), [showSnackbar]);
 
   return (
-    // Pass function reference (showSnackbar) into context
-    <SnackbarContext.Provider value={{ showSnackbar }}>
+    // Provide the value (object containing showSnackbar) to child components through Context
+    <SnackbarContext.Provider value={value}>
       {children}
 
       {/* Notification */}
