@@ -1,5 +1,11 @@
 import { apiRequest } from "./apiClient";
-import type { RegisterPayload, RegisterReponse } from "../types/auth";
+import type {
+  RegisterPayload,
+  RegisterReponse,
+  LoginPayload,
+  LoginResponse,
+} from "../types/auth";
+import type { User } from "../types/user";
 
 // Register account
 export async function register(
@@ -9,4 +15,21 @@ export async function register(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+// Login
+export async function login(payload: LoginPayload): Promise<LoginResponse> {
+  return apiRequest<LoginResponse>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+// Get user info
+export async function fetchMe(): Promise<User> {
+  return apiRequest<User>("/api/v1/auth/me");
+}
+
+export async function logout(): Promise<void> {
+  await apiRequest<null>("/api/v1/auth/logout", { method: "POST" });
 }
