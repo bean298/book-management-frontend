@@ -14,6 +14,11 @@ import { Link as RouterLink, useNavigate } from "react-router";
 import AuthLayout from "../../layouts/AuthLayout";
 import FacebookIcon from "@mui/icons-material/Facebook";
 import PasswordField from "../../components/auth/PasswordField";
+import { useSnackbar } from "../../contexts/SnackbarContext";
+import { useAppDispatch, useAppSelector } from "../../store/hook";
+import { selectError, selectStatus } from "../../store/auth/authSelectors";
+import { useEffect } from "react";
+import { loginThunk } from "../../store/auth/authThunks";
 
 interface LoginFormValues {
   email: string;
@@ -29,10 +34,33 @@ const initialValues: LoginFormValues = { email: "", password: "" };
 export default function LoginPage() {
   const navigate = useNavigate();
 
+  // Context
+  const { showSnackbar } = useSnackbar();
+
   // State
   const [values, setValues] = useState<LoginFormValues>(initialValues);
   const [errors, setErrors] = useState<LoginErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  // Redux state
+  const dispatch = useAppDispatch();
+  const error = useAppSelector(selectError);
+  const status = useAppSelector(selectStatus);
+
+  // Checking error from server
+  useEffect(() => {
+    if (error) {
+      showSnackbar(error, "error");
+    }
+  }, [error, showSnackbar]);
+
+  // Avoid user is authenticated come to login page
+  useEffect(() => {
+    if (status === "authenticated") {
+      navigate("/", { replace: true });
+      showSnackbar("You are already logged in.", "info");
+    }
+  }, [status, navigate, showSnackbar]);
 
   // Handle change input
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -52,11 +80,26 @@ export default function LoginPage() {
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    // Avoid double submit
+    if (submitting) return;
+
+    setSubmitting(true);
+
     try {
-      setSubmitting(true);
+      // Dispatch call loginThunk and change the user state
+      await dispatch(
+        loginThunk({
+          email: values.email.trim(),
+          password: values.password.trim(),
+        }),
+      ).unwrap();
+
+      showSnackbar("Login success, welcome to Book Store", "success");
 
       navigate("/");
-    } catch {
+    } catch (err) {
+      const message = typeof err === "string" ? err : "Login failed.";
+      showSnackbar(message, "error");
     } finally {
       setSubmitting(false);
     }
