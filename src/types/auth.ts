@@ -1,4 +1,5 @@
 import type { AppBaseResponse } from "./api";
+import type { User } from "./user";
 
 export interface LoginPayload {
   email: string;
@@ -12,10 +13,11 @@ export interface RegisterPayload {
   password: string;
 }
 
-export type RegisterReponse = AppBaseResponse<RegisterPayload>;
-
-export interface AuthResponse extends RegisterReponse {
-  access_token: string;
-  refresh_token: string;
+export interface LoginResponse {
+  access_token: string | null;
+  refresh_token: string | null;
   token_type: string;
+  user: User;
 }
+
+export type RegisterReponse = AppBaseResponse<RegisterPayload>;
