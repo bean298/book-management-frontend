@@ -19,7 +19,7 @@ export async function getCategories({
     page_size: String(pageSize),
   });
 
-  const data = await apiRequest<CategoriesResponse["data"]>(
+  const data = await apiRequest<CategoriesResponse>(
     `/api/v1/category?${query}`,
     { signal },
   );

@@ -1,4 +1,4 @@
-import type { AppBasePagingRes, AppBaseResponse } from "./api";
+import type { AppBasePagingRes } from "./api";
 
 export interface Category {
   id: string;
@@ -7,4 +7,4 @@ export interface Category {
   created_at: string;
 }
 
-export type CategoriesResponse = AppBaseResponse<AppBasePagingRes<Category>>;
+export type CategoriesResponse = AppBasePagingRes<Category>;
