@@ -6,7 +6,7 @@ export function useAddToCart() {
   const { showSnackbar } = useSnackbar();
 
   // Function to add to cart
-  const addToCart = (book: Book) => {
+  const addToCart = (book: Book, quantity: number) => {
     const isLoggedIn = Boolean(localStorage.getItem("access_token"));
 
     if (!isLoggedIn) {

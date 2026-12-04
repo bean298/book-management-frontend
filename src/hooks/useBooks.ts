@@ -40,12 +40,16 @@ export function useDetailBook(slug?: string) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    setBook(undefined);
+    setError("");
+
     if (!slug) {
       setError("Book slug is missing.");
       setLoading(false);
       return;
     }
 
+    setLoading(true);
     const controller = new AbortController();
 
     // Get books data
@@ -66,7 +70,7 @@ export function useDetailBook(slug?: string) {
 
     // Cancel request
     return () => controller.abort();
-  }, []);
+  }, [slug]);
 
   // Return states
   return { book, loading, error };

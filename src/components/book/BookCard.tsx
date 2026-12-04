@@ -1,17 +1,13 @@
 import type { Book } from "../../types/book";
-import { Box, Button, Card, Typography } from "@mui/material";
+import { Box, Card, Typography } from "@mui/material";
 import formatMoney from "../../utils/formatMoney";
-import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import { Link as RouterLink } from "react-router";
 
 interface BookCardProps {
   book: Book;
-  onAddToCart?: (book: Book) => void;
 }
 
-export default function BookCard({ book, onAddToCart }: BookCardProps) {
-  const outOfStock = book.quantity <= 0;
-
+export default function BookCard({ book }: BookCardProps) {
   return (
     <Card
       component="article"
@@ -125,34 +121,6 @@ export default function BookCard({ book, onAddToCart }: BookCardProps) {
           >
             {formatMoney(book.price)}
           </Typography>
-
-          <Button
-            startIcon={<ShoppingCartOutlinedIcon />}
-            size="small"
-            variant="contained"
-            disabled={outOfStock}
-            sx={{
-              py: 0.9, //Padding top, bottom
-              px: 1, //Padding left, right
-              borderRadius: 1.5,
-              textTransform: "none",
-              fontWeight: 600,
-              fontSize: "0.8rem",
-              bgcolor: "#2e7d32",
-              color: "#fff",
-              transition: "background-color 180ms ease",
-              "&:hover": {
-                bgcolor: "#1b5e20",
-              },
-              "&.Mui-disabled": {
-                bgcolor: "#e5e7eb",
-                color: "#9ca3af",
-              },
-            }}
-            onClick={() => onAddToCart?.(book)}
-          >
-            {outOfStock ? "Out of stock" : "Add to Cart"}
-          </Button>
         </Box>
       </Box>
     </Card>

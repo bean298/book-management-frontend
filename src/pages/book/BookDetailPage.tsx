@@ -14,13 +14,12 @@ import {
 import { Link as RouterLink, useParams } from "react-router";
 import { useBooks, useDetailBook } from "../../hooks/useBooks";
 import formatMoney from "../../utils/formatMoney";
-import { useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { useAddToCart } from "../../hooks/useAddToCart";
 import BookCard from "../../components/book/BookCard";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { useRef } from "react";
 import type { Swiper as SwiperClass } from "swiper";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
@@ -44,6 +43,10 @@ export default function BookDetailPage() {
   const relatedBooks = books.filter((item) => {
     return item?.category_id == book?.category_id && item.id !== book?.id;
   });
+
+  useEffect(() => {
+    setQuantity(1);
+  }, [book?.id]);
 
   // Loading
   if (loading) {
@@ -192,7 +195,7 @@ export default function BookDetailPage() {
               <Button
                 variant="contained"
                 disabled={outOfStock}
-                onClick={() => addToCart(book)}
+                onClick={() => addToCart(book, quantity)}
                 sx={{
                   py: 1.5,
                   px: 3.5,
@@ -291,7 +294,7 @@ export default function BookDetailPage() {
               </Box>
             </Box>
 
-            {/* Swiper */}
+            {/* Swiper + Related book */}
             <Swiper
               onSwiper={(swiper) => {
                 swiperRef.current = swiper;
@@ -305,7 +308,7 @@ export default function BookDetailPage() {
             >
               {relatedBooks.map((relatedBook) => (
                 <SwiperSlide key={relatedBook.id}>
-                  <BookCard book={relatedBook} onAddToCart={addToCart} />
+                  <BookCard book={relatedBook} />
                 </SwiperSlide>
               ))}
             </Swiper>

@@ -14,7 +14,7 @@ interface BookSectionProps {
   loading?: boolean;
   error?: string;
   onViewAll?: () => void;
-  onAddToCart?: (book: Book) => void;
+  onAddToCart?: (book: Book, quantity: number) => void;
 }
 
 export default function BookSection({
@@ -22,7 +22,6 @@ export default function BookSection({
   loading = false,
   error = "",
   onViewAll,
-  onAddToCart,
 }: BookSectionProps) {
   return (
     <Box component="section" aria-labelledby="featured-books-heading">
@@ -88,7 +87,7 @@ export default function BookSection({
             }}
           >
             {books.map((book) => (
-              <BookCard key={book.id} book={book} onAddToCart={onAddToCart} />
+              <BookCard key={book.id} book={book} />
             ))}
           </Box>
         )}
