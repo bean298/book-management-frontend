@@ -35,7 +35,7 @@ export default function BookCard({ book }: BookCardProps) {
     >
       <Box
         component={RouterLink}
-        to={`/books/${book.slug}`}
+        to={`/book/${book.slug}`}
         sx={{ color: "inherit", textDecoration: "none" }}
       >
         <Box

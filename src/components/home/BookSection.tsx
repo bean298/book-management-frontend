@@ -8,21 +8,21 @@ import {
 } from "@mui/material";
 import BookCard from "../book/BookCard";
 import type { Book } from "../../types/book";
+import { useNavigate } from "react-router";
 
 interface BookSectionProps {
   books: Book[];
   loading?: boolean;
   error?: string;
-  onViewAll?: () => void;
-  onAddToCart?: (book: Book, quantity: number) => void;
 }
 
 export default function BookSection({
   books, //Books data
   loading = false,
   error = "",
-  onViewAll,
 }: BookSectionProps) {
+  const navigate = useNavigate();
+
   return (
     <Box component="section" aria-labelledby="featured-books-heading">
       <Container maxWidth="lg" sx={{ py: { xs: 6, md: 8 } }}>
@@ -43,7 +43,11 @@ export default function BookSection({
             Featured Books
           </Typography>
 
-          <Button variant="outlined" size="small" onClick={onViewAll}>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => navigate("books-list")}
+          >
             View All
           </Button>
         </Box>
