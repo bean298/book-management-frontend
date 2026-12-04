@@ -1,9 +1,14 @@
-import type { Book, BooksResponse } from "../types/book";
+import type { Book, BookDetailResponse, BooksResponse } from "../types/book";
 import { apiRequest } from "./apiClient";
 
 interface GetBooksParams {
   page?: number;
   pageSize?: number;
+  signal?: AbortSignal; // Allows cancelling the request
+}
+
+interface GetBooksSlug {
+  slug?: string;
   signal?: AbortSignal; // Allows cancelling the request
 }
 
@@ -19,12 +24,24 @@ export async function getBooks({
     page_size: String(pageSize),
   });
 
-  const data = await apiRequest<BooksResponse["data"]>(
-    `/api/v1/book?${query}`,
+  const data = await apiRequest<BooksResponse>(`/api/v1/book?${query}`, {
+    signal,
+  });
+
+  return data.items;
+}
+
+// Get book detail
+export async function getDetailBookBySlug({
+  slug,
+  signal,
+}: GetBooksSlug = {}): Promise<Book> {
+  const data = await apiRequest<BookDetailResponse>(
+    `/api/v1/book/slug/${slug}`,
     {
       signal,
     },
   );
 
-  return data.items;
+  return data;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Book } from "../types/book";
-import { getBooks } from "../services/bookService";
+import { getBooks, getDetailBookBySlug } from "../services/bookService";
 
 export function useBooks() {
   const [books, setBooks] = useState<Book[]>([]);
@@ -32,4 +32,42 @@ export function useBooks() {
 
   // Return states
   return { books, loading, error };
+}
+
+export function useDetailBook(slug?: string) {
+  const [book, setBook] = useState<Book>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!slug) {
+      setError("Book slug is missing.");
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    // Get books data
+    getDetailBookBySlug({ slug: slug, signal: controller.signal })
+      .then(setBook)
+      .catch((loadError: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Can't load detail book.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    // Cancel request
+    return () => controller.abort();
+  }, []);
+
+  // Return states
+  return { book, loading, error };
 }

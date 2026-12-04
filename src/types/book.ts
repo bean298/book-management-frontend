@@ -1,4 +1,4 @@
-import type { AppBasePagingRes, AppBaseResponse } from "./api";
+import type { AppBasePagingRes } from "./api";
 
 export interface Book {
   id: string;
@@ -11,6 +11,9 @@ export interface Book {
   price: number;
   quantity: number;
   description: string;
+  author_name?: string;
+  category_name?: string;
 }
 
-export type BooksResponse = AppBaseResponse<AppBasePagingRes<Book>>;
+export type BooksResponse = AppBasePagingRes<Book>;
+export type BookDetailResponse = Book;
