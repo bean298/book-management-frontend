@@ -7,7 +7,7 @@ import { useBooks } from "../../hooks/useBooks";
 import { useAddToCart } from "../../hooks/useAddToCart";
 
 export default function HomePage() {
-  // Get state from useCategories hooks
+  // Get state from custom hooks
   const categoriesState = useCategories();
   const booksState = useBooks();
 

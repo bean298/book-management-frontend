@@ -171,7 +171,7 @@ export default function CategorySection({
             No categories available yet.
           </Typography>
         ) : (
-          // Category
+          // Category + Swiper
           <Swiper
             onSwiper={(swiper) => {
               swiperRef.current = swiper;
