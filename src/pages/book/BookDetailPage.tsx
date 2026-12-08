@@ -130,14 +130,10 @@ export default function BookDetailPage() {
               component="h1"
               sx={{
                 color: "#243a54",
-                fontSize: {
-                  xs: "2.2rem",
-                  sm: "2.8rem",
-                  md: "3.5rem",
-                },
+                fontSize: { xs: "1.9rem", sm: "2.3rem", md: "2.75rem" },
                 fontWeight: 700,
                 lineHeight: 1.15,
-                letterSpacing: "-0.04em",
+                letterSpacing: "-0.02em",
               }}
             >
               {book.title}
@@ -146,16 +142,25 @@ export default function BookDetailPage() {
             {/* Price */}
             <Typography
               sx={{
-                mt: 3,
+                mt: 2.5,
                 color: "#243a54",
-                fontSize: "2.25rem",
+                fontSize: "1.875rem",
+                fontWeight: 600,
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {formatMoney(book.price)}
             </Typography>
 
             {/* Description */}
-            <Typography sx={{ mt: 2, color: "#71839a", lineHeight: 1.7 }}>
+            <Typography
+              sx={{
+                mt: 2,
+                color: "#71839a",
+                lineHeight: 1.7,
+                maxWidth: "62ch",
+              }}
+            >
               {book.description}
             </Typography>
 
@@ -324,7 +329,14 @@ function Detail({ label, value }: { label: string; value: string }) {
   return (
     <Box>
       <Typography sx={{ color: "#71839a", fontSize: 14 }}>{label}</Typography>
-      <Typography sx={{ mt: 0.5, color: "#243a54", fontWeight: 700 }}>
+      <Typography
+        sx={{
+          mt: 0.5,
+          color: "#243a54",
+          fontSize: "0.9375rem",
+          fontWeight: 600,
+        }}
+      >
         {value}
       </Typography>
     </Box>
