@@ -41,7 +41,7 @@ export async function getBooks({
     allBooks.push(...data.items);
     total = data.total ?? allBooks.length;
 
-    // is_full = true => server đã trả hết
+    // is_full = true => break
     if (data.is_full === true || data.items.length === 0) break;
 
     currentPage += 1;
