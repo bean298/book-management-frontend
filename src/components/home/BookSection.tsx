@@ -1,14 +1,8 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Container,
-  Skeleton,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Button, Container, Typography } from "@mui/material";
 import BookCard from "../book/BookCard";
 import type { Book } from "../../types/book";
 import { useNavigate } from "react-router";
+import Loading from "../common/Loading";
 
 interface BookSectionProps {
   books: Book[];
@@ -58,21 +52,7 @@ export default function BookSection({
           <Alert severity="error">{error}</Alert>
         ) : loading ? (
           // Loading
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                sm: "repeat(2, minmax(0, 1fr))",
-                md: "repeat(4, minmax(0, 1fr))",
-              },
-              gap: 2,
-            }}
-          >
-            {Array.from({ length: 8 }, (_, index) => (
-              <Skeleton key={index} variant="rounded" height={320} />
-            ))}
-          </Box>
+          <Loading />
         ) : books.length === 0 ? (
           <Typography color="text.secondary" sx={{ py: 4 }}>
             No books available yet.

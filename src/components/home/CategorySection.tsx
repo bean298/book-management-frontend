@@ -1,19 +1,13 @@
 import { useRef } from "react";
 import type { Swiper as SwiperClass } from "swiper";
-import {
-  Alert,
-  Box,
-  Container,
-  IconButton,
-  Skeleton,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Container, IconButton, Typography } from "@mui/material";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import type { Category } from "../../types/category";
 import { Swiper, SwiperSlide } from "swiper/react";
 import CategoryCard from "../category/CategoryCard";
 import "swiper/css";
+import Loading from "../common/Loading";
 
 interface CategorySectionProps {
   categories: Category[];
@@ -149,23 +143,7 @@ export default function CategorySection({
           <Alert severity="error">{error}</Alert>
         ) : loading ? (
           // Loading
-          <Box sx={{ display: "flex", gap: 3 }}>
-            {Array.from({ length: 3 }, (_, index) => (
-              <Skeleton
-                key={index}
-                variant="rounded"
-                sx={{
-                  flex: {
-                    xs: "0 0 100%",
-                    sm: "0 0 calc(50% - 12px)",
-                    md: "0 0 calc(33.333% - 16px)",
-                  },
-                  height: 184,
-                  borderRadius: 3,
-                }}
-              />
-            ))}
-          </Box>
+          <Loading />
         ) : categories.length === 0 ? (
           <Typography color="text.secondary" sx={{ py: 4 }}>
             No categories available yet.
