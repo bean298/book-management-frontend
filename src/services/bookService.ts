@@ -55,9 +55,7 @@ async function fetchBooksPage({
   page,
   pageSize,
   signal,
-}: Required<Pick<GetBooksParams, "page" | "pageSize">> & {
-  signal?: AbortSignal;
-}): Promise<BooksResponse> {
+}: GetBooksParams): Promise<BooksResponse> {
   // URL Params
   const query = new URLSearchParams({
     page: String(page),
