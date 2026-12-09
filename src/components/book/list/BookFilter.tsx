@@ -7,6 +7,7 @@ import {
   Typography,
 } from "@mui/material";
 import formatMoney from "../../../utils/formatMoney";
+import type { Category } from "../../../types/category";
 
 export interface PriceRange {
   id: string;
@@ -50,13 +51,19 @@ export const PRICE_RANGES: PriceRange[] = [
 
 interface BookFilterProps {
   value: string;
+  categories: Category[];
+  categoryId: string;
   onChange: (rangeId: string) => void;
+  onCategoryChange: (categoryId: string) => void;
   onClear: () => void;
 }
 
 export default function BookFilter({
   value,
+  categories,
+  categoryId,
   onChange,
+  onCategoryChange,
   onClear,
 }: BookFilterProps) {
   return (
@@ -76,12 +83,30 @@ export default function BookFilter({
         {/* Title & Button */}
         <Typography sx={{ fontWeight: 700 }}>Filters</Typography>
 
-        {value !== "" && (
+        {(value !== "" || categoryId !== "") && (
           <Button size="small" onClick={onClear}>
             Clear
           </Button>
         )}
       </Stack>
+
+      {/* Category dropdown */}
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="Category"
+        value={categoryId}
+        onChange={(e) => onCategoryChange(e.target.value)}
+        sx={{ mt: 2 }}
+      >
+        <MenuItem value="">All categories</MenuItem>
+        {categories?.map((c) => (
+          <MenuItem key={c.id} value={c.id}>
+            {c.name}
+          </MenuItem>
+        ))}
+      </TextField>
 
       {/* Price dropdown */}
       <TextField

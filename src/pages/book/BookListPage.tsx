@@ -7,10 +7,15 @@ import BookFilter, {
 } from "../../components/book/list/BookFilter";
 import Loading from "../../components/common/Loading";
 import { usePagination } from "../../hooks/usePagination";
+import { useCategories } from "../../hooks/useCategories";
 
 export default function BookListPage() {
   // Custom hooks, get all books: true
   const { books, loading, error } = useBooks({ all: true });
+  const { categories } = useCategories({ all: true });
+
+  // State
+  const [categoryId, setCategoryId] = useState("");
 
   // Custom hooks, pagination
   const {
@@ -28,17 +33,27 @@ export default function BookListPage() {
   // SelectedRange
   const selectedRange = PRICE_RANGES.find((range) => range.id === priceRangeId);
 
-  // Filter: min <= price < max
+  // Filter: price + category
   // useMemo: avoid rerun func when reload page in case dependencies not changes
   const filteredBooks = useMemo(() => {
-    if (!selectedRange) return books;
+    let result = books;
 
-    const result = books.filter((book) => {
-      return book.price >= selectedRange.min && book.price < selectedRange.max;
-    });
+    // Filter by price range
+    if (selectedRange) {
+      result = result.filter((book) => {
+        return (
+          book.price >= selectedRange.min && book.price < selectedRange.max
+        );
+      });
+    }
+
+    // Filter by category
+    if (categoryId) {
+      result = result.filter((book) => book.category_id === categoryId);
+    }
 
     return result;
-  }, [books, selectedRange]);
+  }, [books, selectedRange, categoryId]);
 
   // Show books after filter
   const displayedBooks = useMemo(
@@ -52,9 +67,16 @@ export default function BookListPage() {
     resetPage();
   };
 
+  // Handle category change
+  const handleCategoryChange = (nextCategoryId: string) => {
+    setCategoryId(nextCategoryId);
+    resetPage();
+  };
+
   // Clear filter
   const handleClearFilters = () => {
     setPriceRangeId("");
+    setCategoryId("");
     resetPage();
   };
 
@@ -89,6 +111,9 @@ export default function BookListPage() {
         {/* Filter */}
         <BookFilter
           value={priceRangeId}
+          onCategoryChange={handleCategoryChange}
+          categories={categories}
+          categoryId={categoryId}
           onChange={handlePriceChange}
           onClear={handleClearFilters}
         />
