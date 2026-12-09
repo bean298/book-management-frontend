@@ -7,7 +7,7 @@ import { useBooks } from "../../hooks/useBooks";
 
 export default function HomePage() {
   // Get state from custom hooks
-  const categoriesState = useCategories();
+  const categoriesState = useCategories({ all: true });
   const booksState = useBooks({
     page: 1,
     pageSize: 10,
