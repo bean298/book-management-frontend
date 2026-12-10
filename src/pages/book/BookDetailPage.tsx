@@ -36,7 +36,7 @@ export default function BookDetailPage() {
 
   // Custom hooks
   const { book, loading, error } = useDetailBook(slug);
-  const { books } = useBooks();
+  const { books } = useBooks({ all: true });
   const { addToCart } = useAddToCart();
 
   // Related Books
