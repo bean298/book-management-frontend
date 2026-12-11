@@ -161,6 +161,16 @@ export default function LoginPage() {
             helperText={errors.password}
             onChange={handleChange}
           />
+
+          {/* Reset pass */}
+          <Link
+            component={RouterLink}
+            to="/forgot-password"
+            underline="hover"
+            sx={{ fontSize: 13 }}
+          >
+            Forgot password?
+          </Link>
         </Stack>
 
         {/* BTN signin */}
