@@ -20,4 +20,13 @@ export interface LoginResponse {
   user: User;
 }
 
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ResetPasswordPayload {
+  reset_token: string;
+  new_password: string;
+}
+
 export type RegisterReponse = AppBaseResponse<RegisterPayload>;

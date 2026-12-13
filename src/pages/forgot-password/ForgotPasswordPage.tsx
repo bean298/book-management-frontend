@@ -13,6 +13,7 @@ import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import MarkEmailReadOutlinedIcon from "@mui/icons-material/MarkEmailReadOutlined";
 import { Link as RouterLink } from "react-router";
 import { isNotEmpty, isValidEmail } from "../../utils/validators";
+import { requestPasswordReset } from "../../services/authService";
 
 const RESEND_COOLDOWN = 60;
 
@@ -85,11 +86,14 @@ export default function ForgotPasswordPage() {
   };
 
   // Handle send link reset
-  const sendResetLink = async (email: string | null) => {
+  const sendResetLink = async (email: string) => {
     if (submitting) return;
 
     try {
       setSubmitting(true);
+
+      // Call API request reset password
+      await requestPasswordReset({ email });
 
       setSentEmail(email);
       setCooldown(RESEND_COOLDOWN);

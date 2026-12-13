@@ -24,6 +24,7 @@ import {
 } from "../../utils/validators";
 import { register } from "../../services/authService";
 import { useSnackbar } from "../../contexts/SnackbarContext";
+import { checkPasswordStrength } from "../../utils/passwordStrength";
 
 interface RegisterFormValues {
   name: string;
@@ -56,19 +57,8 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [submitting, setSubmitting] = useState(false);
 
-  // Logic Password Strength
-  // 4 conditions
-  // Return number of true conditions
-  const passwordStrength = [
-    //Length
-    values.password.length >= 6,
-    // A->Z, a->z
-    /[A-Z]/.test(values.password) && /[a-z]/.test(values.password),
-    // 0->9
-    /\d/.test(values.password),
-    // Speacial character
-    /[^A-Za-z0-9]/.test(values.password),
-  ].filter(Boolean).length;
+  // Check password strength
+  const passwordStrength = checkPasswordStrength(values.password);
 
   // Handle change input
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -136,6 +126,7 @@ export default function RegisterPage() {
     try {
       setSubmitting(true);
 
+      // Call api register
       await register({
         name: values.name.trim(),
         email: values.email.trim(),
