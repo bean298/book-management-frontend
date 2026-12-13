@@ -6,6 +6,18 @@ if (!API_BASE_URL) {
   throw new Error("Missing VITE_API_BASE_URL in environment variables.");
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+  readonly errorCode?: string | null;
+
+  constructor(message: string, status: number, errorCode?: string | null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.errorCode = errorCode;
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -21,8 +33,10 @@ export async function apiRequest<T>(
       .json()
       .catch(() => null)) as AppErrorBody | null;
 
-    throw new Error(
+    throw new ApiError(
       error?.detail || `Request failed with status ${response.status}.`,
+      response.status,
+      error?.error_code,
     );
   }
 
