@@ -25,7 +25,13 @@ export const initialAuthState: AuthState = {
 const authSlice = createSlice({
   name: "auth",
   initialState: initialAuthState,
-  reducers: {},
+  reducers: {
+    sessionExpired(state) {
+      state.user = null;
+      state.status = "unauthenticated";
+      state.error = "Session expired. Please login again.";
+    },
+  },
   // Handle action from thunk
   extraReducers: (builder) => {
     builder
@@ -58,6 +64,7 @@ const authSlice = createSlice({
         state.status = "unauthenticated";
         state.user = null;
         state.initialized = true;
+        state.error = null;
       })
 
       // logout
@@ -75,3 +82,4 @@ const authSlice = createSlice({
 });
 
 export default authSlice.reducer;
+export const { sessionExpired } = authSlice.actions;
