@@ -3,7 +3,6 @@ import { fetchMe, login, logout } from "../../services/authService";
 import type { LoginPayload, LoginResponse } from "../../types/auth";
 import type { User } from "../../types/user";
 
-// Call api login from authService
 // Call API login from authService
 export const loginThunk = createAsyncThunk<
   LoginResponse, // Success return data
