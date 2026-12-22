@@ -1,6 +1,9 @@
 # Auth State with Redux Toolkit
 
 > Scope: how Redux manages **auth state** in the `book-management-website` project.
+>
+> Covered end-to-end: boot `/auth/me` check, login, logout, silent token refresh,
+> and session-expiry recovery.
 
 ---
 
@@ -31,19 +34,35 @@ Redux auth state   = a cached projection of that truth for the UI
 must go through `apiRequest` (with `credentials: "include"`), and why an auth error from
 the server must reset state back to `unauthenticated`.
 
+That chain is implemented in three pieces:
+
+1. `apiClient` sends cookies on every request.
+2. On `401`, `apiClient` calls `POST /api/v1/auth/refresh` once (shared across concurrent
+   401s) and retries the original request **exactly once**.
+3. If refresh fails, `apiClient` calls the registered `onSessionExpired` callback →
+   `store.dispatch(sessionExpired())` → Redux resets to `unauthenticated`.
+
+Exceptions: `/api/v1/auth/login`, `/refresh`, `/logout` never attempt a refresh, and
+`/api/v1/auth/me` attempts a refresh but stays **silent** if it fails (see 8.5).
+
 ---
 
 ## 2. Architecture & data flow
 
 ```mermaid
 flowchart TD
-    A[main.tsx<br/>Provider store] --> B[store.ts<br/>configureStore]
-    B --> C[authSlice.ts<br/>reducer 'auth']
+    A[main.tsx<br/>Provider store<br/>setSessionExpiredHandler] --> B[store.ts<br/>configureStore]
+    B --> C[authSlice.ts<br/>reducer 'auth'<br/>extraReducers + sessionExpired]
 
     D[Component] -->|dispatch| E[Thunk]
     E -->|calls| F[authService.ts]
     F -->|calls| G[apiClient.ts<br/>credentials: include]
     G -->|HTTP + cookie| H[(Backend)]
+
+    H -->|401| G
+    G -->|POST /api/v1/auth/refresh| H
+    G -->|refresh failed, path not silent| X[onSessionExpired callback]
+    X -->|store.dispatch| C
 
     H -->|JSON| G --> F --> E
     E -->|fulfilled / rejected| C
@@ -55,7 +74,8 @@ Responsibilities per layer:
 
 | Layer | File | Responsibility |
 | --- | --- | --- |
-| HTTP | `services/apiClient.ts` | Prefix base URL, `credentials: "include"`, unwrap `AppBaseResponse` |
+| HTTP | `services/apiClient.ts` | Prefix base URL, `credentials: "include"`, unwrap `AppBaseResponse`; on 401 → refresh once + retry; refresh fail → `onSessionExpired` callback |
+| Wiring | `src/main.tsx` | Register `setSessionExpiredHandler(() => store.dispatch(sessionExpired()))` + mount `Provider` |
 | API | `services/authService.ts` | One function = one endpoint |
 | Async logic | `store/auth/authThunks.ts` | Call the service, normalise errors into a `string` |
 | State | `store/auth/authSlice.ts` | Consume thunk results, update state |
@@ -103,16 +123,29 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 ### 3.3. `src/main.tsx` — mounting the store into the React tree
 
 ```tsx
-<Provider store={store}>
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>
-</Provider>
+import { StrictMode } from "react";
+import { setSessionExpiredHandler } from "./services/apiClient.ts";
+import { sessionExpired } from "./store/auth/authSlice";
+
+setSessionExpiredHandler(() => store.dispatch(sessionExpired()));
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Provider store={store}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </Provider>
+  </StrictMode>,
+);
 ```
 
-`Provider` must be the **outermost** component relative to anything reading the store.
-`BrowserRouter` sits inside `Provider` because `RequireAuth` needs both
-(`useAppSelector` + `useLocation`).
+- `Provider` must be the **outermost** component relative to anything reading the store.
+- `BrowserRouter` sits inside `Provider` because routed components (`Header`, `LoginPage`,
+  `CartPage`) need both React Router context (`useNavigate`, `Link`) and Redux context.
+- `setSessionExpiredHandler` runs **before** the first render, so the very first `/me`
+  request can already trigger `sessionExpired` if needed. It keeps `apiClient` free of
+  store imports (no circular dependency: `store → slice → thunk → service → apiClient`).
 
 ---
 
@@ -133,10 +166,10 @@ export interface AuthState {
 
 | Field | Type | Meaning | Used by |
 | --- | --- | --- | --- |
-| `user` | `User \| null` | Current user (`id, name, email, phone, role, created_at`). `null` has **two** meanings: *"not known yet"* or *"not logged in"* — use `initialized` to tell them apart | `Header` (avatar, `role === "admin"`), `RequireAuth` (indirectly, via `status`) |
-| `status` | `AuthStatus` | Which **phase the session is in**: `idle` / `checking` / `authenticated` / `unauthenticated`. Answers the question *"is this session logged in?"* | `App` (only to decide whether to dispatch `meThunk`), `RequireAuth` / `Header` / `LoginPage` (compare `status === "authenticated"`) |
-| `error` | `string \| null` | Latest server error message (normalised to `string`) | `LoginPage` (snackbar) |
-| `initialized` | `boolean` | **Bootstrap flag:** has the *very first* `/auth/me` answer arrived yet? `false` = *"nothing is known yet, do not draw the app"*. `true` = *"the server has answered"* — **no matter what the answer was**. It does **NOT** mean "logged in": it is `true` for a logged-out user too (see 4.2) | `App` (loading gate → blocks rendering until the first answer arrives, which prevents the login-page flash) |
+| `user` | `User \| null` | Current user (`id, name, email, phone, role, created_at`). `null` has **two** meanings: *"not known yet"* or *"not logged in"* — use `initialized` to tell them apart | `Header` (avatar initial + `isAdmin` from `user?.role?.toLowerCase() === "admin"`) |
+| `status` | `AuthStatus` | Which **phase the session is in**: `idle` / `checking` / `authenticated` / `unauthenticated`. Answers the question *"is this session logged in?"* | `App` (dispatch guard for `meThunk`), `Header` (avatar vs Sign in), `LoginPage` (redirect home when already authenticated), `CartPage` (cart vs `CartLoginRequest`), `RequireAuth` (route gate) |
+| `error` | `string \| null` | Latest server error message (normalised to `string`). Set by a failed login and by `sessionExpired` | `LoginPage` (`useEffect` → snackbar) |
+| `initialized` | `boolean` | **Bootstrap flag:** has the *very first* `/auth/me` answer arrived yet? `false` = *"nothing is known yet, do not draw the app"*. `true` = *"the server has answered"* — **no matter what the answer was**. It does **NOT** mean "logged in": it is `true` for a logged-out user too (see 4.1) | `App` (loading gate → blocks `AppRoutes` until the first answer arrives; without it, `Header` / `CartPage` / `RequireAuth` would treat an unknown session as logged-out → UI flicker, and F5 on a protected route redirects a logged-in user to `/login`) |
 
 ### 4.1. The four `status` values
 
@@ -145,7 +178,7 @@ export interface AuthState {
 | `idle` | Initial value. No auth check has started yet | `initialAuthState` |
 | `checking` | `/auth/me` is in flight — the result is still unknown | `meThunk.pending` |
 | `authenticated` | The cookie is valid and `user` is populated | `meThunk.fulfilled`, `loginThunk.fulfilled` |
-| `unauthenticated` | There is no valid session: `/auth/me` returned 401, or login failed, or the user logged out | `meThunk.rejected`, `loginThunk.rejected`, `logoutThunk.fulfilled / rejected` |
+| `unauthenticated` | There is no valid session: `/auth/me` returned 401, or login failed, the user logged out, or a refresh failed after a mid-session 401 | `meThunk.rejected`, `loginThunk.rejected`, `logoutThunk.fulfilled / rejected`, `sessionExpired` reducer |
 
 ---
 
@@ -168,11 +201,15 @@ The slice can then simply do:
 state.error = action.payload ?? "Login failed.";
 ```
 
+`meThunk` also rejects with `"Haven't login"`, but `meThunk.rejected` deliberately
+**ignores** that payload and sets `error = null` — a boot-time 401 is normal and must
+not show up as an error toast.
+
 
 ## 6. Reducer: how state changes
 
-`authSlice` defines no `reducers` at all (no synchronous actions) — all the logic lives in
-`extraReducers`, listening to thunk actions.
+`authSlice` defines **one** synchronous reducer (`sessionExpired`); every other state
+transition lives in `extraReducers`, listening to thunk actions.
 
 ### 6.1. Login
 
@@ -211,6 +248,7 @@ already finished bootstrapping, and `initialized` was set by `meThunk`.
   state.status = "unauthenticated";
   state.user = null;
   state.initialized = true;           // still "finished" — just no user
+  state.error = null;                 // boot-time 401 is normal, no toast
 })
 ```
 
@@ -226,6 +264,25 @@ Key point: **`initialized = true` on both branches** (fulfilled and rejected).
 
 Both branches do: `user = null`, `status = "unauthenticated"`, `error = null`.
 Semantics: *after logout, whatever the server returns, the UI treats the session as ended.*
+
+### 6.4. Session expired (401 + refresh failed)
+
+```ts
+reducers: {
+  sessionExpired(state) {
+    state.user = null;
+    state.status = "unauthenticated";
+    state.error = "Session expired. Please login again.";
+  },
+},
+```
+
+- The only **synchronous** action in the slice, exported as `sessionExpired`.
+- Dispatched from the callback registered in `main.tsx` when `apiClient` cannot refresh
+  after a 401 (see 8.5).
+- Does **not** touch `initialized` (the app is already bootstrapped) and does **not**
+  navigate — the UI reacts to `status` / `error` (`Header`, `CartPage`, `RequireAuth`,
+  `LoginPage`).
 
 ---
 
@@ -255,19 +312,30 @@ sequenceDiagram
     participant M as main.tsx
     participant A as App.tsx
     participant T as authThunks
+    participant C as apiClient
     participant S as authSlice
     participant R as AppRoutes
 
     M->>A: render <App/> inside Provider
     A->>A: status === "idle" → useEffect
     A->>T: dispatch(meThunk())
-    T->>T: fetchMe() → GET /api/v1/auth/me (cookie sent automatically)
+    T->>C: fetchMe() → GET /api/v1/auth/me (cookie sent automatically)
     alt 200 OK
+        C-->>T: User
         T->>S: meThunk.fulfilled(User)
         S->>A: status=authenticated, initialized=true
     else 401
-        T->>S: meThunk.rejected
-        S->>A: status=unauthenticated, initialized=true
+        C->>C: POST /api/v1/auth/refresh (single-flight)
+        alt refresh OK
+            C->>C: retry GET /auth/me once
+            C-->>T: User
+            T->>S: meThunk.fulfilled(User)
+            S->>A: status=authenticated, initialized=true
+        else refresh failed
+            C->>C: /auth/me is in SILENT_401_PATHS → no sessionExpired
+            T->>S: meThunk.rejected
+            S->>A: status=unauthenticated, initialized=true
+        end
     end
     A->>R: initialized === true → render <AppRoutes/>
 ```
@@ -276,14 +344,12 @@ sequenceDiagram
 | --- | --- | --- |
 | 1 | `src/main.tsx` | Wrap `<Provider store={store}>` + `<BrowserRouter>` |
 | 2 | `src/App.tsx` | `status === "idle"` → `dispatch(meThunk())` (exactly once) |
-| 3 | `src/services/authService.ts` → `apiClient.ts` | GET `/api/v1/auth/me`, `credentials: "include"` → HttpOnly cookie is attached |
+| 3 | `src/services/authService.ts` → `apiClient.ts` | GET `/api/v1/auth/me`, `credentials: "include"` → HttpOnly cookie is attached; a 401 triggers one refresh attempt then one retry, silently |
 | 4 | `src/store/auth/authThunks.ts` | Failure is converted to `rejectValue("Haven't login")` |
 | 5 | `src/store/auth/authSlice.ts` | Set `status` + `user` + `initialized = true` |
 | 6 | `src/App.tsx` | `initialized === false` → show `CircularProgress`; `true` → render the router |
 
-**Why the `status === "idle"` guard matters:** `useEffect` runs twice in `StrictMode`
-(dev); this guard blocks the second call (after the first, `status` is already
-`checking`/`authenticated`/`unauthenticated`).
+
 
 ### 8.2. Login flow
 
@@ -299,6 +365,12 @@ sequenceDiagram
 
 Note: `dispatch(...).unwrap()` **throws** on `rejected` → the `catch` block in
 `LoginPage` shows the error. That is how `handleSubmit` knows whether to `navigate("/")`.
+
+`LoginPage` also has two `useEffect`s:
+
+- `error` changes → `showSnackbar(error, "error")` (server error stored in Redux).
+- `status === "authenticated"` → `navigate("/", { replace: true })` +
+  snackbar "You are already logged in." — a logged-in user opening `/login` is bounced home.
 
 ### 8.3. Logout flow
 
@@ -323,22 +395,51 @@ return <>{children}</>;
 ```
 
 - Protect pages that require users to log in.
+- `status === "idle" | "checking"` never reaches `RequireAuth` while the `App.tsx` gate is
+  in place. If that gate is ever removed, `RequireAuth` must also render a loading state for
+  those two values — otherwise F5 on a protected route kicks a logged-in user to `/login`.
+- Current usage: `RequireAuth` is **not mounted** in `AppRoutes.tsx` yet. `CartPage` does its
+  own inline check (`status === "authenticated"` → cart, otherwise `<CartLoginRequest />`).
 
----
+### 8.5. Mid-session 401 → refresh → session expired
 
-## 9. Notes & known gaps
+`apiClient` classifies paths on 401:
 
-| # | Issue | Details |
-| --- | --- | --- |
-| 2 | Cookie expires mid-session | Redux stays `authenticated` until the user hits F5 or a request returns 401. Proper fix: handle 401 centrally in `apiClient` → dispatch `sessionExpired` (a synchronous action that resets state and redirects) |
-| 4 | `initialized` is never reset | After `logout` it stays `true` — correct, because there is no need to re-check on boot |
-| 5 | `error` is not cleared when leaving `LoginPage` | Remounting the page with a stale `error` makes the `useEffect` show the snackbar again. Clear it in `loginThunk.pending` (already done) or on unmount |
+| Path | On 401 |
+| --- | --- |
+| `/api/v1/auth/login`, `/refresh`, `/logout` (`NO_REFRESH_PATHS`) | No refresh attempt; the error is thrown to the caller |
+| `/api/v1/auth/me` (`SILENT_401_PATHS`) | Tries refresh + retry; if refresh fails, **stays silent** (no `sessionExpired`) |
+| Any other endpoint | Tries refresh + retry; if refresh fails → `onSessionExpired()` → `sessionExpired` |
 
----
+```mermaid
+sequenceDiagram
+    participant U as Component / thunk
+    participant C as apiClient
+    participant B as Backend
+    participant M as main.tsx handler
+    participant S as authSlice
+    participant V as Header / CartPage / RequireAuth / LoginPage
 
-## 10. Checklist when adding a new auth feature
+    U->>C: apiRequest(path)
+    C->>B: fetch (cookie)
+    B-->>C: 401
+    C->>B: POST /api/v1/auth/refresh (shared refreshPromise)
+    alt refresh OK
+        C->>B: retry original request once
+        B-->>C: JSON
+        C-->>U: data
+    else refresh failed (path not silent)
+        C->>M: onSessionExpired?.()
+        M->>S: store.dispatch(sessionExpired())
+        S->>V: user=null, status=unauthenticated, error="Session expired..."
+        V->>V: Header → Sign in · CartPage → CartLoginRequest · RequireAuth → /login · LoginPage → error snackbar
+    end
+```
 
-1. New endpoint → add a function in `services/authService.ts`.
-2. State must change → add a thunk in `authThunks.ts` + a case in `extraReducers`.
-3. A component needs to read state → add a selector in `authSelectors.ts`; never read `state.auth` directly.
-4. A component needs to call the API → `useAppDispatch()` + `dispatch(thunk).unwrap()`.
+- **Single-flight refresh:** concurrent 401s share one `refreshPromise`, so only a single
+  `POST /auth/refresh` is sent; each original request retries **exactly once**.
+- `sessionExpired` does not call any API and does not clear cookies by itself — refresh has
+  already failed, and the cookie will be replaced on the next login.
+- On unprotected pages the only visible effect is the UI switching to the logged-out state
+  (plus the error snackbar on `LoginPage` if the user gets there).
+
