@@ -199,7 +199,12 @@ export default function Header() {
 
         {/* Cart */}
         <Tooltip title="Shopping cart" arrow>
-          <IconButton aria-label="Shopping cart" color="inherit">
+          <IconButton
+            aria-label="Shopping cart"
+            color="inherit"
+            component={RouterLink}
+            to="/cart"
+          >
             <ShoppingCartOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
