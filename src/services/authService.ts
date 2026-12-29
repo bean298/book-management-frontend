@@ -1,7 +1,7 @@
 import { apiRequest } from "./apiClient";
 import type {
   RegisterPayload,
-  RegisterReponse,
+  RegisterResponse,
   LoginPayload,
   LoginResponse,
   ForgotPasswordPayload,
@@ -12,8 +12,8 @@ import type { User } from "../types/user";
 // Register account
 export async function register(
   payload: RegisterPayload,
-): Promise<RegisterReponse> {
-  return apiRequest<RegisterReponse>("/api/v1/auth/register", {
+): Promise<RegisterResponse> {
+  return apiRequest<RegisterResponse>("/api/v1/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });

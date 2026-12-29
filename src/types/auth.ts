@@ -1,4 +1,3 @@
-import type { AppBaseResponse } from "./api";
 import type { User } from "./user";
 
 export interface LoginPayload {
@@ -29,4 +28,4 @@ export interface ResetPasswordPayload {
   new_password: string;
 }
 
-export type RegisterReponse = AppBaseResponse<RegisterPayload>;
+export type RegisterResponse = RegisterPayload;

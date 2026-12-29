@@ -17,7 +17,7 @@ import formatMoney from "../../utils/formatMoney";
 import { useEffect, useState, useRef } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
-import { useAddToCart } from "../../hooks/useAddToCart";
+import { useAddToCart } from "../../hooks/useCart";
 import BookCard from "../../components/book/BookCard";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperClass } from "swiper";
