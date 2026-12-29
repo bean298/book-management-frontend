@@ -13,6 +13,7 @@ export default function CartEmptyState() {
         boxShadow: "0 8px 24px rgba(16, 24, 40, 0.04)",
       }}
     >
+      {/* Content */}
       <Box
         sx={{
           maxWidth: 460,
@@ -22,6 +23,7 @@ export default function CartEmptyState() {
           textAlign: "center",
         }}
       >
+        {/* Icon */}
         <Box
           sx={{
             width: 64,
@@ -37,6 +39,7 @@ export default function CartEmptyState() {
           <ShoppingCartOutlinedIcon fontSize="medium" />
         </Box>
 
+        {/* Title */}
         <Typography
           component="h2"
           sx={{
@@ -50,6 +53,7 @@ export default function CartEmptyState() {
           Your cart is empty
         </Typography>
 
+        {/* Subtitle */}
         <Typography
           sx={{
             mt: 1,
@@ -62,6 +66,7 @@ export default function CartEmptyState() {
           collection and find your next read.
         </Typography>
 
+        {/* BTN */}
         <Button
           component={RouterLink}
           to="/books-list"
