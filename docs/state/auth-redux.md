@@ -37,12 +37,12 @@ the server must reset state back to `unauthenticated`.
 That chain is implemented in three pieces:
 
 1. `apiClient` sends cookies on every request.
-2. On `401`, `apiClient` calls `POST /api/v1/auth/refresh` once (shared across concurrent
+2. On `401`, `apiClient` calls `POST /api/v1/auth/refresh-token` once (shared across concurrent
    401s) and retries the original request **exactly once**.
 3. If refresh fails, `apiClient` calls the registered `onSessionExpired` callback →
    `store.dispatch(sessionExpired())` → Redux resets to `unauthenticated`.
 
-Exceptions: `/api/v1/auth/login`, `/refresh`, `/logout` never attempt a refresh, and
+Exceptions: `/api/v1/auth/login`, `/refresh-token`, `/logout` never attempt a refresh, and
 `/api/v1/auth/me` attempts a refresh but stays **silent** if it fails (see 8.5).
 
 ---
@@ -60,7 +60,7 @@ flowchart TD
     G -->|HTTP + cookie| H[(Backend)]
 
     H -->|401| G
-    G -->|POST /api/v1/auth/refresh| H
+    G -->|POST /api/v1/auth/refresh-token| H
     G -->|refresh failed, path not silent| X[onSessionExpired callback]
     X -->|store.dispatch| C
 
@@ -325,7 +325,7 @@ sequenceDiagram
         T->>S: meThunk.fulfilled(User)
         S->>A: status=authenticated, initialized=true
     else 401
-        C->>C: POST /api/v1/auth/refresh (single-flight)
+        C->>C: POST /api/v1/auth/refresh-token (single-flight)
         alt refresh OK
             C->>C: retry GET /auth/me once
             C-->>T: User
@@ -423,7 +423,7 @@ sequenceDiagram
     U->>C: apiRequest(path)
     C->>B: fetch (cookie)
     B-->>C: 401
-    C->>B: POST /api/v1/auth/refresh (shared refreshPromise)
+    C->>B: POST /api/v1/auth/refresh-token (shared refreshPromise)
     alt refresh OK
         C->>B: retry original request once
         B-->>C: JSON
@@ -437,7 +437,7 @@ sequenceDiagram
 ```
 
 - **Single-flight refresh:** concurrent 401s share one `refreshPromise`, so only a single
-  `POST /auth/refresh` is sent; each original request retries **exactly once**.
+  `POST /auth/refresh-token` is sent; each original request retries **exactly once**.
 - `sessionExpired` does not call any API and does not clear cookies by itself — refresh has
   already failed, and the cookie will be replaced on the next login.
 - On unprotected pages the only visible effect is the UI switching to the logged-out state

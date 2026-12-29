@@ -3,7 +3,7 @@ import type { AppBaseResponse } from "../types/api";
 // Never refresh these
 const NO_REFRESH_PATHS = [
   "/api/v1/auth/login",
-  "/api/v1/auth/refresh",
+  "/api/v1/auth/refresh-token",
   "/api/v1/auth/logout",
 ];
 
@@ -109,7 +109,7 @@ export class ApiError extends Error {
 let refreshPromise: Promise<boolean> | null = null;
 async function refreshSession(): Promise<boolean> {
   if (!refreshPromise) {
-    refreshPromise = fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
+    refreshPromise = fetch(`${API_BASE_URL}/api/v1/auth/refresh-token`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
