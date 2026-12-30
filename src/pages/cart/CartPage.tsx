@@ -1,14 +1,34 @@
 import { useAppSelector } from "../../store/hook";
 import { selectStatus } from "../../store/auth/authSelectors";
-import { Box, Container, Typography } from "@mui/material";
-import { Link as RouterLink, NavLink, useNavigate } from "react-router";
+import {
+  Alert,
+  Box,
+  CircularProgress,
+  Container,
+  Typography,
+} from "@mui/material";
+import { Link as RouterLink } from "react-router";
 import CartLoginRequest from "../../components/cart/CartLoginRequest";
+import CartEmptyState from "../../components/cart/CartEmptyState";
+import { useGetCart } from "../../hooks/useCart";
+import CartItemsCard from "../../components/cart/CartItemCard";
+import CartSummary from "../../components/cart/CartSummary";
 
 export default function CartPage() {
   // State from redux
   const status = useAppSelector(selectStatus);
   const isAuthenticated = status === "authenticated";
 
+  // Customer hook (only trigger when isAuthenticated)
+  const { cart, loading, error } = useGetCart(isAuthenticated);
+
+  const totalQuantity = cart?.total_quantity ?? 0;
+  const items = cart?.cart_items ?? [];
+
+  const subtotal = cart?.total_price ?? 0;
+  const total = Math.max(0, subtotal);
+
+  console.log(items);
   return (
     <Box
       sx={{
@@ -68,6 +88,9 @@ export default function CartPage() {
                 whiteSpace: "nowrap",
                 flexShrink: 0,
                 pb: { sm: 0.5 },
+                "&:hover": {
+                  textDecoration: "underline",
+                },
               }}
             >
               ← Continue shopping
@@ -78,18 +101,30 @@ export default function CartPage() {
         {/* Render UI base on isAuthenticated */}
         {!isAuthenticated ? (
           <CartLoginRequest />
+        ) : loading ? (
+          <Box sx={{ display: "grid", placeItems: "center", py: 8 }}>
+            <CircularProgress />
+          </Box>
+        ) : error ? (
+          <Alert severity="error">{error}</Alert>
+        ) : totalQuantity === 0 ? (
+          // Component of cart empty
+          <CartEmptyState />
         ) : (
+          // Component of cart
           <Box
             sx={{
-              bgcolor: "#ffffff",
-              border: "1px solid #efede8",
-              borderRadius: 3,
-              p: 4,
-              textAlign: "center",
-              color: "#7b8794",
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 360px" },
+              gap: { xs: 3, md: 3.5 },
+              alignItems: "start",
             }}
           >
-            Cart UI for logged-in user will be added in the next step.
+            {/* Component: CartItemsCard */}
+            <CartItemsCard items={items} />
+
+            {/* Component: CartSummary */}
+            <CartSummary subtotal={subtotal} total={total} />
           </Box>
         )}
       </Container>
